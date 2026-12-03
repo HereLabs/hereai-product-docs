@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
-  title: 'Mira Docs',
+  title: 'HereAI Doc',
   outDir: '../dist',
   description: 'Connect channels, run customer conversations, and sell digital products in Telegram with Mira.',
   lang: 'en-US',

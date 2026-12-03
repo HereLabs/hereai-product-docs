@@ -1,4 +1,4 @@
-# Mira Documentation
+# HereAI Doc
 
 This repository publishes the Mira customer guides at https://docs.hereai.io/. The homepage, theme, and guides come from the Mira project's `apps/docs` directory. This standalone site serves the guides at the domain root.
 

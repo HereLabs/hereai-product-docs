@@ -1,6 +1,6 @@
 ---
 layout: page
-title: Documentation
+title: HereAI Doc
 description: Connect customer channels, manage conversations in one Inbox and sell digital products in Telegram with Mira.
 ---
 
@@ -15,7 +15,7 @@ function openSearch() {
 <div class="hub-lead">
 <div class="hub-intro">
 
-# Mira Documentation
+# HereAI Doc
 
 Run customer conversations across Telegram, Instagram, email, and your website from one Inbox. Publish posts to connected channels and sell digital products in Telegram with Stars.
 
