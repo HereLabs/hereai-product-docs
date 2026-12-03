@@ -1,6 +1,6 @@
 {
 	"name": "hereai-product-docs",
-	"description": "Mira customer documentation.",
+	"description": "HereAI Doc customer guides for Mira.",
 	"private": true,
 	"type": "module",
 	"engines": {
