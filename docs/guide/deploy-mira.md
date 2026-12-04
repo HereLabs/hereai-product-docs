@@ -11,6 +11,14 @@ For a new Mira 1.3.1 installation, use the public [HereAI release repository](ht
 
 ## Pull the public application image
 
+To pull the newest stable release without a GHCR login, use:
+
+```sh
+docker pull --platform linux/amd64 ghcr.io/herelabs/hereai-release:latest
+```
+
+The `latest` tag moves when a newer stable version is published. Use a full version tag to keep an installation on a specific release.
+
 Anyone with Docker can pull the Linux AMD64 image for Mira 1.3.1 from GHCR without signing in.
 
 ```bash
