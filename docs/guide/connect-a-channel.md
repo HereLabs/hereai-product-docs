@@ -10,9 +10,9 @@ Use a Telegram bot that your team controls to receive the first real message for
 
 ## Enable receiving on your installation
 
-The customer Docker Compose release enables Telegram polling. On Kubernetes, the Mira chart defaults to polling off. For a new Helm installation, set [the Telegram option in your values file](./install-kubernetes#configure-the-database-and-hostname) before installing.
+The public 1.3.1 Compose files and Helm chart enable Telegram polling. For a new installation using the private Helm chart, set [the Telegram option in your values file](./install-kubernetes#configure-the-database-and-hostname) before installing.
 
-For an existing Helm installation, ask the administrator to set `api.telegramPollingEnabled: true` in the values used to deploy Mira. Apply the change with the current chart version, release name, namespace and all existing configuration overrides. If you installed with the Kubernetes guide, the following uses its release name and namespace. Set `MIRA_RELEASE` to the currently installed chart version and include any additional values files or overrides your installation uses.
+For an existing installation using the private chart, ask the administrator to set `api.telegramPollingEnabled: true` in the values used to deploy Mira. Apply the change with the current chart version, release name, namespace and all existing configuration overrides. If you installed with the Kubernetes guide, the following uses its release name and namespace. Set `MIRA_RELEASE` to the currently installed chart version and include any additional values files or overrides your installation uses.
 
 ```bash
 helm upgrade mira oci://ghcr.io/herelabs/charts/mira \

@@ -11,7 +11,45 @@ next:
 
 Install the versioned Mira Helm chart in its own namespace. This walkthrough uses a DNS hostname, cert-manager and the PostgreSQL database included with the chart. Your team's ingress serves both the Mira workspace and its documentation.
 
-## Prepare the cluster
+## Install from the public repository
+
+Use Kubernetes 1.31 or later with Linux AMD64 capacity, Helm, kubectl and a ReadWriteOnce StorageClass. Point your hostname at an ingress controller configured to redirect HTTP to HTTPS. Check `kubectl config current-context` before creating resources.
+
+Download the [public Helm chart](https://github.com/HereLabs/hereai-release/tree/09c2ffc79293ef1be2356b834c764c480aa4c248/helm/mira). On a fresh installation, create a dedicated namespace and database Secret once:
+
+```bash
+git clone https://github.com/HereLabs/hereai-release.git
+cd hereai-release
+git switch --detach 09c2ffc79293ef1be2356b834c764c480aa4c248
+kubectl create namespace mira
+openssl rand -hex 32 | tr -d '\n' | kubectl -n mira create secret generic mira-secrets --from-file=postgres-password=/dev/stdin
+```
+
+Provision a TLS Secret named `mira-tls` for your hostname in the same namespace. In the repository root, create `my-values.yaml` with your actual hostname, Subscription Hub HTTPS URL and ingress class:
+
+```yaml
+host: mira.example.com
+activation:
+  hubUrl: https://hub.example.com
+ingress:
+  className: traefik
+  tlsSecret: mira-tls
+```
+
+The chart pulls `ghcr.io/herelabs/hereai-release:1.3.1` anonymously. It uses the cluster’s default StorageClass unless you set `storageClassName` in your values file.
+
+```bash
+helm upgrade --install mira ./helm/mira -n mira -f my-values.yaml --wait --timeout 15m
+kubectl -n mira get pods,pvc,ingress
+```
+
+Open `https://<your-hostname>/healthz/ready` and check for HTTP 200. Continue to [create the first administrator](#create-the-first-administrator).
+
+## Install with the private deployment kit
+
+Use the following procedure if your deployment uses the private OCI chart and kit.
+
+### Prepare the cluster
 
 - Use Kubernetes 1.25 or later, `kubectl` and Helm 3.8 or later. Check `kubectl config current-context` before creating resources.
 - Point your Mira hostname at the ingress controller. Have a working cert-manager `ClusterIssuer` for this host and a storage class that provisions ReadWriteOnce volumes. You can list them with `kubectl get clusterissuer,storageclass,ingressclass`.
@@ -20,7 +58,7 @@ Install the versioned Mira Helm chart in its own namespace. This walkthrough use
 
 If you use a managed PostgreSQL database, a certificate you supply yourself, or an internal IPv4 address without DNS, follow the matching values examples in the kit's `operations/install-kubernetes.md`.
 
-## Give the cluster access to the release
+### Give the cluster access to the release
 
 Use Linux AMD64 nodes for the public application image. Kubernetes can pull it anonymously. Helm uses your registry token on the administration workstation to download the private chart. Create the namespace on a new installation. If your administrator already created it, start with the registry sign-in.
 
@@ -31,7 +69,7 @@ helm registry login ghcr.io --username "$REGISTRY_USER"
 
 If you enable backups, configure `image.pullSecrets` with a registry Secret in the Mira namespace that grants access to the private backup image. The kit’s `operations/backup-restore.md` covers backup setup.
 
-## Configure the database and hostname
+### Configure the database and hostname
 
 For the included PostgreSQL database, store a new random password under the Secret key `postgres-password`. Generate a long random hex password in your password manager. Hex characters are safe to use in the connection string. Paste that saved password at the hidden prompt.
 
@@ -94,7 +132,7 @@ Use one API replica. The API pod starts the included Python process and stores s
 
 If you already run a separate Instagram bridge, keep its settings during a routine upgrade. To move existing accounts to the bundled process, follow the migration steps in the kit’s `operations/install-kubernetes.md` before switching providers or signing in again.
 
-## Install the chart and verify HTTPS
+### Install the chart and verify HTTPS
 
 ```bash
 helm install mira oci://ghcr.io/herelabs/charts/mira \
@@ -135,6 +173,6 @@ unset MIRA_ADMIN_PASSWORD
 exit
 ```
 
-Look for `Provisioned tenant` followed by the administrator's email. Before storing customer data, configure encrypted backups for the database, key ring and uploads using `operations/backup-restore.md` in the kit.
+Look for `Provisioned tenant` followed by the administrator's email. Before storing customer data, configure and test encrypted backups for the database, key ring and uploads. Private kit users can follow `operations/backup-restore.md`.
 
 If the instance is awaiting activation, [activate your Mira subscription](./activate-mira). Once active, sign in with the administrator account.
