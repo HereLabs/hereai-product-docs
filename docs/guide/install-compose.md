@@ -15,16 +15,35 @@ This walkthrough runs Mira, PostgreSQL and Caddy on one Linux VM. Caddy provides
 
 - Install Docker Engine with the Compose plugin. A VM with 2 vCPUs and 4 GB of memory is a starting point for a pilot.
 - Point a public DNS hostname at the VM and allow incoming TCP ports 80 and 443. Caddy needs outbound HTTPS to Let's Encrypt. The host also needs registry access for image pulls, and Mira needs outbound HTTPS to the Subscription Hub.
-- [Download and extract the deployment kit](./deploy-mira#download-the-deployment-kit) on the VM. Continue in the same Bash shell and directory.
-- If the team will connect by internal IPv4 address, use the IP-only procedure in the kit's `operations/install-compose.md` for certificate setup. The steps below assume public DNS and automatic certificate issuance.
 
-## Configure the installation
+## Install from the public repository
 
-Pull the public application image on your Linux AMD64 VM. This command works without a GHCR login.
+Use a Linux AMD64 VM. Download the [public Compose files](https://github.com/HereLabs/hereai-release/tree/09c2ffc79293ef1be2356b834c764c480aa4c248/compose) and the application image:
 
 ```bash
+git clone https://github.com/HereLabs/hereai-release.git
+cd hereai-release
+git switch --detach 09c2ffc79293ef1be2356b834c764c480aa4c248
+cd compose
 docker pull --platform linux/amd64 ghcr.io/herelabs/hereai-release:1.3.1
+umask 077
+cp .env.example .env
 ```
+
+Set `DOMAIN` to your bare public hostname and `MIRA_SUBSCRIPTION_HUB_URL` to your Subscription Hub’s HTTPS URL in `.env`. On first install, generate a database password with `openssl rand -hex 32` and save it as `POSTGRES_PASSWORD`. Keep that password and the named volumes across upgrades.
+
+```bash
+docker compose config --quiet
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+Open `https://<your-hostname>/healthz/ready` and check for HTTP 200. Continue to [create the first administrator](#create-the-first-administrator).
+
+## Install with the private deployment kit
+
+If your deployment uses the private kit, [download and extract it](./deploy-mira#download-the-deployment-kit) and stay in that directory. For an internal IPv4 address, follow the kit’s `operations/install-compose.md` certificate setup. The steps below use public DNS and automatic HTTPS.
 
 In the extracted `compose.customer.yml`, set the existing `image` field under `services.api` to `ghcr.io/herelabs/hereai-release:1.3.1`. This makes Compose use the same public image when you start or recreate the service.
 
@@ -60,7 +79,7 @@ The Mira API container starts the included Python process and stores signed-in s
 
 If you already run a separate Instagram bridge, keep its settings during a routine upgrade. To move existing accounts to the bundled process, follow the migration steps in the kit’s `operations/install-compose.md` before switching providers or signing in again.
 
-## Start Mira and check the address
+### Start Mira and check the address
 
 ```bash
 docker compose -f compose.customer.yml config --quiet
@@ -82,11 +101,13 @@ Expect HTTP `200`. Open that address in a browser and confirm the fresh installa
 
 On a new self-hosted installation with the default registration settings, the deployment operator creates the first workspace and administrator from the CLI. You can do this before or after activating the installation. Team sign-in requires both a valid activation and a Mira account.
 
-Choose the person responsible for this installation. On a fresh database the first account created by this command receives System Admin access as well as its workspace. Open a Bash shell inside the running API container:
+Choose the person responsible for this installation. On a fresh database the first account created by this command receives System Admin access as well as its workspace. From the public repository’s `compose` directory, open a Bash shell inside the running API container:
 
 ```bash
-docker compose -f compose.customer.yml exec api bash
+docker compose exec api bash
 ```
+
+For a private kit installation, use `docker compose -f compose.customer.yml exec api bash` in the kit directory instead.
 
 Enter the workspace name, administrator’s email and a password of at least 12 characters. Include an uppercase letter, a lowercase letter, a digit and a non-alphanumeric character. The prompt hides the password as you type.
 
@@ -101,6 +122,6 @@ unset MIRA_ADMIN_PASSWORD
 exit
 ```
 
-Look for `Provisioned tenant` and the administrator's email. Before storing customer data, sign in to GHCR with a token that can pull the private backup image and follow `operations/backup-restore.md` in the release kit to enable encrypted backups and rehearse recovery.
+Look for `Provisioned tenant` and the administrator's email. Before storing customer data, set up and test backups of PostgreSQL, the application key ring and uploaded files. If you use the private backup image, sign in to GHCR and follow `operations/backup-restore.md` in the release kit to enable encrypted backups and rehearse recovery.
 
 If the instance is awaiting activation, [activate your Mira subscription](./activate-mira). Once active, sign in with the administrator account.
