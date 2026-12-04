@@ -9,26 +9,34 @@ If you're responsible for a new installation, choose one of the following paths.
 | A single Linux VM | Docker Engine with the Compose plugin, storage for PostgreSQL and uploads, and a hostname pointing to the VM | [Install with Docker Compose](./install-compose) |
 | An existing Kubernetes cluster | An ingress controller, TLS, persistent volumes and access to the cluster with Helm and kubectl | [Install on Kubernetes](./install-kubernetes) |
 
+## Pull the public application image
+
+Anyone with Docker can pull the Linux AMD64 image for Mira 1.3.1 from GHCR without signing in.
+
+```bash
+docker pull --platform linux/amd64 ghcr.io/herelabs/hereai-release:1.3.1
+```
+
 ## Gather the release details
 
-Ask your Mira deployment contact for the release version, the registry username and read-only token issued to your organization, and the HTTPS address of your Subscription Hub. Keep the version with your installation records so you can find the matching instructions on a later upgrade.
+Ask your Mira deployment contact for a registry username and read-only token for the private deployment packages, and the HTTPS address of your Subscription Hub. Keep the version with your installation records so you can find the matching instructions on a later upgrade.
 
 The credentials arrive at different stages:
 
 | Credential | Where it comes from | Where to use it |
 | --- | --- | --- |
-| Registry pull token | Your Mira deployment contact | Sign in to `ghcr.io` to download the release. Ask for access to the Mira image, deployment kit, Helm chart if using Kubernetes, and backup image if enabling backups. |
+| Registry pull token | Your Mira deployment contact | Use it for the deployment kit, the Helm chart if using Kubernetes, and the backup image if enabling backups. |
 | Subscription purchase key | The buyer's marketplace order | Enter it on the Mira activation screen after the server is reachable. |
 | Model provider API key | Your organization's model provider | After activation, a workspace administrator can [connect a model](./connect-a-model) in Settings to generate agent replies. |
 
 ## Download the deployment kit
 
-On the VM for a Compose installation, or on your administration workstation for Kubernetes, install the ORAS CLI. Run the following in Bash, in a new directory you can keep for this installation. Enter the exact version supplied to you. ORAS prompts for the registry token at sign-in.
+On the VM for a Compose installation, or on your administration workstation for Kubernetes, install the ORAS CLI. Run the following in Bash, in a new directory you can keep for this installation. The kit version matches the public application image above. ORAS prompts for the token to download the private kit.
 
 ```bash
 mkdir mira-install
 cd mira-install
-read -r -p 'Mira release version: ' MIRA_RELEASE
+MIRA_RELEASE=1.3.1
 read -r -p 'Registry username: ' REGISTRY_USER
 oras login ghcr.io --username "$REGISTRY_USER"
 oras pull "ghcr.io/herelabs/mira-deploy-kit:$MIRA_RELEASE"

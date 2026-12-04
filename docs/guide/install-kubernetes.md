@@ -22,30 +22,14 @@ If you use a managed PostgreSQL database, a certificate you supply yourself, or 
 
 ## Give the cluster access to the release
 
-Helm downloads the chart on your workstation. Kubernetes also needs its own pull secret for the application image. Create the namespace on a new installation. If your administrator already created it, start with the registry sign-in.
+Use Linux AMD64 nodes for the public application image. Kubernetes can pull it anonymously. Helm uses your registry token on the administration workstation to download the private chart. Create the namespace on a new installation. If your administrator already created it, start with the registry sign-in.
 
 ```bash
 kubectl create namespace mira
 helm registry login ghcr.io --username "$REGISTRY_USER"
 ```
 
-Use the same registry token and username for the pull secret. The following writes a private, temporary Docker credentials file containing only the Mira registry login, creates the Secret, then removes the local copy. Run these commands in Bash with shell tracing off.
-
-```bash
-umask 077
-REGISTRY_FILE=$(mktemp)
-read -rs -p 'Registry pull token: ' REGISTRY_TOKEN
-echo
-{
-  printf '{"auths":{"ghcr.io":{"auth":"'
-  printf '%s:%s' "$REGISTRY_USER" "$REGISTRY_TOKEN" | base64 | tr -d '\n'
-  printf '"}}}'
-} > "$REGISTRY_FILE"
-unset REGISTRY_TOKEN
-kubectl -n mira create secret generic ghcr-pull \
-  --type=kubernetes.io/dockerconfigjson --from-file=.dockerconfigjson="$REGISTRY_FILE"
-rm "$REGISTRY_FILE"
-```
+If you enable backups, configure `image.pullSecrets` with a registry Secret in the Mira namespace that grants access to the private backup image. The kit’s `operations/backup-restore.md` covers backup setup.
 
 ## Configure the database and hostname
 
@@ -75,7 +59,8 @@ activation:
   required: true
   hubUrl: "$HUB_URL"
 image:
-  pullSecrets: [ghcr-pull]
+  repository: ghcr.io/herelabs/hereai-release
+  tag: "1.3.1"
 storageClassName: "$STORAGE_CLASS"
 ingress:
   className: traefik
@@ -123,7 +108,7 @@ Expect the rollout to complete, the persistent volumes to show `Bound`, and read
 
 | If you see… | Check |
 | --- | --- |
-| `ImagePullBackOff` | The image package grant, the `ghcr-pull` Secret in namespace `mira`, and its entry in `image.pullSecrets`. |
+| `ImagePullBackOff` | Check the failing pod’s image and events. For the Mira application, verify the repository and tag above, node architecture and network access to GHCR. |
 | A pending database or API pod | Run `kubectl -n mira get pvc`. An unbound claim points to the storage class or its provisioner. |
 | A TLS error | Check that DNS reaches the ingress, then run `kubectl -n mira get certificate` to see whether the issuer has provided a certificate. |
 

@@ -20,10 +20,17 @@ This walkthrough runs Mira, PostgreSQL and Caddy on one Linux VM. Caddy provides
 
 ## Configure the installation
 
-Log in to the image registry with the username and read-only token from your deployment contact. Copy the environment template with private file permissions.
+Pull the public application image on your Linux AMD64 VM. This command works without a GHCR login.
 
 ```bash
-docker login ghcr.io --username "$REGISTRY_USER"
+docker pull --platform linux/amd64 ghcr.io/herelabs/hereai-release:1.3.1
+```
+
+In the extracted `compose.customer.yml`, set the existing `image` field under `services.api` to `ghcr.io/herelabs/hereai-release:1.3.1`. This makes Compose use the same public image when you start or recreate the service.
+
+Copy the environment template with private file permissions.
+
+```bash
 umask 077
 cp .env.example .env
 ```
@@ -32,7 +39,7 @@ Open `.env` in an editor. Set these values before starting the containers.
 
 | Setting | Value to enter |
 | --- | --- |
-| `MIRA_VERSION` | Uncomment this line and enter the exact release version you downloaded. |
+| `MIRA_VERSION` | Uncomment this line and set `MIRA_VERSION=1.3.1` for this kit. |
 | `DOMAIN`, `PUBLIC_BASE_URL` | Enter the bare hostname for `DOMAIN`. Use `https://` followed by that same hostname for `PUBLIC_BASE_URL`. |
 | `POSTGRES_PASSWORD`, `POSTGRES_CONNECTION` | Generate a unique database password. Replace the example password in **both** settings. Keep `Host=postgres` and keep the database name and user consistent with `POSTGRES_DB` and `POSTGRES_USER`. A random hex password avoids escaping problems in the connection string. |
 | `MIRA_ACTIVATION_REQUIRED`, `MIRA_SUBSCRIPTION_HUB_URL` | Keep activation set to `true`. Paste the actual HTTPS base URL of the Subscription Hub. |
@@ -94,6 +101,6 @@ unset MIRA_ADMIN_PASSWORD
 exit
 ```
 
-Look for `Provisioned tenant` and the administrator's email. Before storing customer data, follow `operations/backup-restore.md` in the release kit to enable encrypted backups and rehearse recovery.
+Look for `Provisioned tenant` and the administrator's email. Before storing customer data, sign in to GHCR with a token that can pull the private backup image and follow `operations/backup-restore.md` in the release kit to enable encrypted backups and rehearse recovery.
 
 If the instance is awaiting activation, [activate your Mira subscription](./activate-mira). Once active, sign in with the administrator account.
