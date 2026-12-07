@@ -2,7 +2,7 @@
 
 Start with the address your team will use to open Mira. If your provider or IT team has already given you that address, open it in your browser. An **Activate your instance** screen takes you to [purchase and activation](./activate-mira). If you see the sign-in screen, use the workspace account your administrator provided.
 
-If you're responsible for a new installation, this page shows what to collect and the order of the steps. The installation files are in the public [HereAI release repository](https://github.com/HereLabs/hereai-release). You need no registry account or token to use them.
+If you're responsible for a new installation, this page shows what to collect and the order of the steps. The installation files are in the [HereAI release repository](https://github.com/HereLabs/hereai-release).
 
 ## The steps
 
