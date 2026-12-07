@@ -9,28 +9,36 @@ next:
 
 # Install with Docker Compose
 
-This walkthrough runs Mira, PostgreSQL and Caddy on one Linux VM. Caddy provides HTTPS for the workspace and documentation. When you finish, you'll have a working address and an account for the first administrator.
+This walkthrough runs Mira, PostgreSQL and Caddy on one Linux VM. Caddy obtains and renews the HTTPS certificate for the workspace and documentation. When you finish, you'll have a working address and an account for the first administrator.
 
 ## Prepare the VM
 
-- Install Docker Engine with the Compose plugin. A VM with 2 vCPUs and 4 GB of memory is a starting point for a pilot.
-- Point a public DNS hostname at the VM and allow incoming TCP ports 80 and 443. Caddy needs outbound HTTPS to Let's Encrypt. The host also needs registry access for image pulls, and Mira needs outbound HTTPS to the Subscription Hub.
+- Use a Linux AMD64 VM with Docker Engine and the Compose plugin. A VM with 2 vCPUs and 4 GB of memory is a starting point for a pilot.
+- Point a public DNS hostname at the VM and allow incoming TCP ports 80 and 443.
+- Allow outbound HTTPS to Let's Encrypt for the certificate, to `ghcr.io` and Docker Hub for images, and to `subs.hereai.ai`, the HereAI Subscription Hub, for activation.
 
 ## Install from the public repository
 
-Use a Linux AMD64 VM. Download the [public Compose files](https://github.com/HereLabs/hereai-release/tree/09c2ffc79293ef1be2356b834c764c480aa4c248/compose) and the application image:
+Download the [public Compose files](https://github.com/HereLabs/hereai-release/tree/main/compose) and create your configuration. The last command prints a new database password.
 
 ```bash
 git clone https://github.com/HereLabs/hereai-release.git
-cd hereai-release
-git switch --detach 09c2ffc79293ef1be2356b834c764c480aa4c248
-cd compose
-docker pull --platform linux/amd64 ghcr.io/herelabs/hereai-release:1.3.1
+cd hereai-release/compose
 umask 077
 cp .env.example .env
+openssl rand -hex 32
 ```
 
-Set `DOMAIN` to your bare public hostname and `MIRA_SUBSCRIPTION_HUB_URL` to your Subscription Hub’s HTTPS URL in `.env`. On first install, generate a database password with `openssl rand -hex 32` and save it as `POSTGRES_PASSWORD`. Keep that password and the named volumes across upgrades.
+Open `.env` in an editor and fill in both values.
+
+| Setting | Value to enter |
+| --- | --- |
+| `DOMAIN` | Your hostname without `https://`, for example `mira.example.com`. |
+| `POSTGRES_PASSWORD` | The 64-character value printed by `openssl rand -hex 32`. |
+
+Keep `.env` private and keep a copy in your password manager. The database password is set when the database is first created. Changing it in `.env` later locks Mira out of its database.
+
+Start Mira:
 
 ```bash
 docker compose config --quiet
@@ -39,7 +47,94 @@ docker compose up -d
 docker compose ps
 ```
 
-Open `https://<your-hostname>/healthz/ready` and check for HTTP 200. Continue to [create the first administrator](#create-the-first-administrator).
+`docker compose config --quiet` prints nothing when `.env` is complete. If it names a missing setting, fill that setting in. The first start creates the database and can take two minutes. Wait until `api` and `postgres` show `healthy`.
+
+Check the address your team will use. Replace the hostname with yours.
+
+```bash
+curl -fsS -o /dev/null -w 'Readiness HTTP %{http_code}\n' https://mira.example.com/healthz/ready
+```
+
+Expect `Readiness HTTP 200`. Open the address in a browser and confirm the new installation shows **Activate your instance**.
+
+## Create the first administrator
+
+On a new self-hosted installation with the default registration settings, the deployment operator creates the first workspace and administrator from the CLI. You can do this before or after activating the installation. Team sign-in requires both a valid activation and a Mira account.
+
+Choose the person responsible for this installation. On a fresh database the first account created by this command receives System Admin access as well as its workspace. From the `compose` directory, open a Bash shell inside the running API container:
+
+```bash
+docker compose exec api bash
+```
+
+Enter the workspace name, administrator’s email and a password of at least 12 characters. Include an uppercase letter, a lowercase letter, a digit and a non-alphanumeric character. The prompt hides the password as you type.
+
+```bash
+read -r -p 'Workspace name: ' WORKSPACE_NAME
+read -r -p 'Administrator email: ' ADMIN_EMAIL
+read -rs -p 'New administrator password: ' MIRA_ADMIN_PASSWORD
+echo
+export MIRA_ADMIN_PASSWORD
+dotnet Lurnet.Api.dll --provision-tenant "$WORKSPACE_NAME" "$ADMIN_EMAIL"
+unset MIRA_ADMIN_PASSWORD
+exit
+```
+
+Look for `Provisioned tenant` and the administrator's email.
+
+If the instance is awaiting activation, [activate your Mira subscription](./activate-mira). Once active, sign in with the administrator account.
+
+## Back up and restore
+
+Set up backups before you store customer data. An installation has three things to keep. Losing the key ring makes saved credentials, such as model API keys and channel tokens, unreadable.
+
+| What | Where it lives | Holds |
+| --- | --- | --- |
+| Database | The `postgres` service | Workspaces, conversations and settings |
+| Key ring | `/keys` in the `api` service | Encryption keys and the installation's identity |
+| Uploads | `/blobs` in the `api` service | Uploaded and received files |
+
+Run the following from the `compose` directory. Store the two output files and a copy of `.env` away from the VM.
+
+```bash
+docker compose exec -T postgres pg_dump -U mira -d mira --format=custom > mira-db.dump
+docker compose exec -T api tar -czf - -C / keys blobs > mira-files.tgz
+```
+
+To restore onto a new or emptied VM, install the same release with the same `.env`, but start only the database first. Restore before Mira starts for the first time.
+
+```bash
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U mira -d mira --clean --if-exists --no-owner < mira-db.dump
+docker compose run --rm --no-deps -T --entrypoint tar api -xzf - -C / < mira-files.tgz
+docker compose up -d
+```
+
+After the restore, the activation page shows the same **Instance ID** as before and existing accounts can sign in. Rehearse this once on a spare VM before you rely on it.
+
+## Upgrade
+
+Take a backup first. A new release migrates the database when it starts.
+
+```bash
+cd hereai-release
+git pull
+cd compose
+docker compose pull
+docker compose up -d
+```
+
+Your `.env` and data volumes stay in place. To go back to the previous release, restore the backup you took before the upgrade.
+
+## If the installation does not start
+
+| What you see | What to check |
+| --- | --- |
+| `docker compose config` names a missing setting | Fill in that setting in `.env`. Both are required. |
+| The browser reports a certificate error, or the address does not load | The hostname must resolve to this VM and incoming TCP 80 and 443 must be open. Read `docker compose logs --tail=80 caddy`. |
+| `api` does not become `healthy` | Wait two minutes on first start, then read `docker compose logs --tail=100 api`. |
+| The image fails to start with a platform or `exec format` error | The image runs on Linux AMD64 only. |
+| Activation reports **Purchase verification is currently unavailable** | Mira cannot reach the Subscription Hub. Allow outbound HTTPS from the VM to `subs.hereai.ai`. |
 
 ## Install with the private deployment kit
 
@@ -97,31 +192,4 @@ curl -fsS -o /dev/null -w 'Readiness HTTP %{http_code}\n' "$MIRA_ORIGIN/healthz/
 
 Expect HTTP `200`. Open that address in a browser and confirm the fresh installation shows the activation screen. If HTTPS fails, check DNS and the Caddy logs with `docker compose -f compose.customer.yml logs --tail=80 caddy`. If readiness stays unavailable, check the `api` and `postgres` service logs.
 
-## Create the first administrator
-
-On a new self-hosted installation with the default registration settings, the deployment operator creates the first workspace and administrator from the CLI. You can do this before or after activating the installation. Team sign-in requires both a valid activation and a Mira account.
-
-Choose the person responsible for this installation. On a fresh database the first account created by this command receives System Admin access as well as its workspace. From the public repository’s `compose` directory, open a Bash shell inside the running API container:
-
-```bash
-docker compose exec api bash
-```
-
-For a private kit installation, use `docker compose -f compose.customer.yml exec api bash` in the kit directory instead.
-
-Enter the workspace name, administrator’s email and a password of at least 12 characters. Include an uppercase letter, a lowercase letter, a digit and a non-alphanumeric character. The prompt hides the password as you type.
-
-```bash
-read -r -p 'Workspace name: ' WORKSPACE_NAME
-read -r -p 'Administrator email: ' ADMIN_EMAIL
-read -rs -p 'New administrator password: ' MIRA_ADMIN_PASSWORD
-echo
-export MIRA_ADMIN_PASSWORD
-dotnet Lurnet.Api.dll --provision-tenant "$WORKSPACE_NAME" "$ADMIN_EMAIL"
-unset MIRA_ADMIN_PASSWORD
-exit
-```
-
-Look for `Provisioned tenant` and the administrator's email. Before storing customer data, set up and test backups of PostgreSQL, the application key ring and uploaded files. If you use the private backup image, sign in to GHCR and follow `operations/backup-restore.md` in the release kit to enable encrypted backups and rehearse recovery.
-
-If the instance is awaiting activation, [activate your Mira subscription](./activate-mira). Once active, sign in with the administrator account.
+Then [create the first administrator](#create-the-first-administrator). In the kit directory, open the shell with `docker compose -f compose.customer.yml exec api bash`. To enable encrypted backups with the private backup image, sign in to GHCR and follow `operations/backup-restore.md` in the kit.
