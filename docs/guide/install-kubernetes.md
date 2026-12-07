@@ -16,8 +16,7 @@ Install one Mira instance and its PostgreSQL database into their own namespace w
 - Use Kubernetes 1.31 or later with Linux AMD64 nodes, `kubectl` and Helm 3. Check `kubectl config current-context` before creating resources.
 - Have a StorageClass that provisions ReadWriteOnce volumes. The chart requests 19 GiB in total. List the classes with `kubectl get storageclass,ingressclass`.
 - Point your Mira hostname at an ingress controller that redirects HTTP to HTTPS.
-- Allow outbound HTTPS to `ghcr.io` and Docker Hub for images, and to the Subscription Hub for activation.
-- Have the Subscription Hub address ready. [What you need](./deploy-mira#what-you-need) lists where each value comes from.
+- Allow outbound HTTPS to `ghcr.io` and Docker Hub for images, and to `subs.hereai.ai`, the HereAI Subscription Hub, for activation.
 
 ## Install from the public repository
 
@@ -56,12 +55,10 @@ spec:
 
 ### Install the chart
 
-In the repository root, create `my-values.yaml` with your actual hostname, Subscription Hub address and ingress class:
+In the repository root, create `my-values.yaml` with your actual hostname and ingress class:
 
 ```yaml
 host: mira.example.com
-activation:
-  hubUrl: https://hub.example.com
 ingress:
   className: traefik
   tlsSecret: mira-tls
@@ -87,7 +84,7 @@ Expect `Readiness HTTP 200`. Open the address in a browser and confirm the new i
 | A pod that stays `Pending` | Run `kubectl -n mira describe pod <name>`. An unbound volume claim points to the StorageClass or its provisioner. No matching node means the cluster has no Linux AMD64 node. |
 | `ImagePullBackOff` | Check the failing pod’s events, the node architecture and network access to GHCR and Docker Hub. |
 | A TLS error | Check that DNS reaches the ingress and that the `mira-tls` Secret exists in the `mira` namespace and covers the hostname. |
-| Activation reports **Purchase verification is currently unavailable** | Mira cannot reach the Subscription Hub. Check `activation.hubUrl` and outbound HTTPS from the cluster, then run the `helm upgrade` command again. |
+| Activation reports **Purchase verification is currently unavailable** | Mira cannot reach the Subscription Hub. Allow outbound HTTPS from the cluster to `subs.hereai.ai`. |
 
 ## Create the first administrator
 

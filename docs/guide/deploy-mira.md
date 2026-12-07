@@ -28,14 +28,13 @@ Collect these before you start. Each one says where it comes from and when you n
 | --- | --- | --- |
 | A Linux AMD64 VM, or a Kubernetes cluster with Linux AMD64 nodes | Your infrastructure. For a pilot on one VM, start with 2 vCPUs and 4 GB of memory. | Step 1 |
 | A public DNS hostname for Mira, such as `mira.example.com` | Your DNS provider. Point it at the VM or at your ingress controller. | Step 1 |
-| The HTTPS address of the Subscription Hub | HereAI supplies it for your installation. | Step 1 |
 | A subscription purchase key | The buyer's Mira Subscription order on Alibaba Cloud Marketplace. It is the **Product authorization code** in the order details. | Step 3 |
 | A model provider API key | Your organization's model provider. | Step 4 |
 
 Mira needs outbound HTTPS from the server to:
 
 - `ghcr.io` and Docker Hub, to download images.
-- The Subscription Hub, for activation and periodic subscription checks.
+- `subs.hereai.ai`, the HereAI Subscription Hub, for activation and periodic subscription checks.
 - Your model provider, once a model is connected.
 - `api.telegram.org`, if you connect a Telegram bot.
 - Let's Encrypt, for the automatic certificate in the Docker Compose installation.

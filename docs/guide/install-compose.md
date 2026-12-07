@@ -15,8 +15,7 @@ This walkthrough runs Mira, PostgreSQL and Caddy on one Linux VM. Caddy obtains 
 
 - Use a Linux AMD64 VM with Docker Engine and the Compose plugin. A VM with 2 vCPUs and 4 GB of memory is a starting point for a pilot.
 - Point a public DNS hostname at the VM and allow incoming TCP ports 80 and 443.
-- Allow outbound HTTPS to Let's Encrypt for the certificate, to `ghcr.io` and Docker Hub for images, and to the Subscription Hub for activation.
-- Have the Subscription Hub address ready. [What you need](./deploy-mira#what-you-need) lists where each value comes from.
+- Allow outbound HTTPS to Let's Encrypt for the certificate, to `ghcr.io` and Docker Hub for images, and to `subs.hereai.ai`, the HereAI Subscription Hub, for activation.
 
 ## Install from the public repository
 
@@ -30,12 +29,11 @@ cp .env.example .env
 openssl rand -hex 32
 ```
 
-Open `.env` in an editor and fill in all three values.
+Open `.env` in an editor and fill in both values.
 
 | Setting | Value to enter |
 | --- | --- |
 | `DOMAIN` | Your hostname without `https://`, for example `mira.example.com`. |
-| `MIRA_SUBSCRIPTION_HUB_URL` | The Subscription Hub address, starting with `https://`. |
 | `POSTGRES_PASSWORD` | The 64-character value printed by `openssl rand -hex 32`. |
 
 Keep `.env` private and keep a copy in your password manager. The database password is set when the database is first created. Changing it in `.env` later locks Mira out of its database.
@@ -132,11 +130,11 @@ Your `.env` and data volumes stay in place. To go back to the previous release, 
 
 | What you see | What to check |
 | --- | --- |
-| `docker compose config` names a missing setting | Fill in that setting in `.env`. All three are required. |
+| `docker compose config` names a missing setting | Fill in that setting in `.env`. Both are required. |
 | The browser reports a certificate error, or the address does not load | The hostname must resolve to this VM and incoming TCP 80 and 443 must be open. Read `docker compose logs --tail=80 caddy`. |
 | `api` does not become `healthy` | Wait two minutes on first start, then read `docker compose logs --tail=100 api`. |
 | The image fails to start with a platform or `exec format` error | The image runs on Linux AMD64 only. |
-| Activation reports **Purchase verification is currently unavailable** | Mira cannot reach the Subscription Hub. Check `MIRA_SUBSCRIPTION_HUB_URL` in `.env` and outbound HTTPS from the VM, then run `docker compose up -d`. |
+| Activation reports **Purchase verification is currently unavailable** | Mira cannot reach the Subscription Hub. Allow outbound HTTPS from the VM to `subs.hereai.ai`. |
 
 ## Install with the private deployment kit
 
