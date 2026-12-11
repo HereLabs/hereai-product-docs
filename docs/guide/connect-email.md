@@ -15,6 +15,16 @@ Use a mailbox when customers email your team directly or when your [website enqu
 3. For a custom server, enter the login username, IMAP and SMTP hosts, ports and security settings supplied by your mail administrator.
 4. Choose **Connect email**. Check **Mailbox / sender** and **Last inbox sync** on the saved connection. If sync fails, correct the mailbox credentials or server settings using the reason shown.
 
+## If your mail server is on your private network
+
+Mira does not connect to a mail server whose host resolves only to a private address, such as 10.x, 172.16–31.x or 192.168.x. Sync then fails with **Mailbox host resolves only to private, loopback, link-local, or reserved addresses.** If the server is on your own network, ask the administrator who installed Mira to allow it:
+
+- **Docker Compose:** in `hereai-release`, run `git pull`. Add `EMAIL_ALLOW_PRIVATE_MAIL_HOSTS=true` to `compose/.env`, then run `docker compose up -d` in `compose`.
+- **Kubernetes:** in `hereai-release`, run `git pull`. Add `mailboxAllowPrivateNetworkHosts: true` to `my-values.yaml`, then run the `helm upgrade` command from [Upgrade](./install-kubernetes#upgrade).
+- **Private deployment kit:** Compose takes the same `.env` setting. With the 1.3.1 chart, add an entry to `api.extraEnv` named `Lurnet__Channels__Email__Mailboxes__AllowPrivateNetworkHosts` with the value `"true"`.
+
+Then check **Last inbox sync** on the Email card again. Loopback and reserved addresses stay refused whatever the setting says.
+
 ## Verify sending and receiving
 
 Choose **Send test email**. Open the mailbox for your signed-in Mira account and find the message. This checks outbound delivery. A result marked **Simulated email** means no message reached an external mailbox.
