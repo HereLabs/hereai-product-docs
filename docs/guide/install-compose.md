@@ -17,7 +17,7 @@ This walkthrough runs Mira, PostgreSQL and Caddy on one Linux VM. Caddy obtains 
 - Point a public DNS hostname at the VM and allow incoming TCP ports 80 and 443.
 - Allow outbound HTTPS to Let's Encrypt for the certificate, to `ghcr.io` and Docker Hub for images, and to `subs.hereai.ai`, the HereAI Subscription Hub, for activation.
 
-## Install from the public repository
+## Install Mira
 
 Download the [public Compose files](https://github.com/HereLabs/hereai-release/tree/main/compose) and create your configuration. The last command prints a new database password.
 
@@ -84,6 +84,58 @@ Look for `Provisioned tenant` and the administrator's email.
 
 If the instance is awaiting activation, [activate your Mira subscription](./activate-mira). Once active, sign in with the administrator account.
 
+## Optional settings
+
+Some features need a setting on the server. Put these settings in a file named `compose.override.yaml` next to `compose.yaml`. Docker Compose reads both files, and `git pull` leaves yours alone. The file can hold secrets, so keep it as private as `.env`.
+
+After you change it, run `docker compose up -d` in the `compose` directory.
+
+### Allow automatic replies
+
+A person approves every reply unless your team turns on automatic replies for an agent. The server must allow that first:
+
+```yaml
+services:
+  api:
+    environment:
+      Lurnet__AutoPilot__AllowAutoSend: "true"
+```
+
+This changes nothing for your agents by itself. A reviewer still confirms automatic replies for each agent under [Set up → Go live → Sending](./go-live#turn-on-automatic-replies-later).
+
+### Enable Instagram direct messages
+
+Mira connects to Instagram through an app in your own Meta developer account. In that app, set up the following, with your hostname in place of `mira.example.com`:
+
+- **OAuth redirect:** `https://mira.example.com/api/channels/instagram/oauth/callback`.
+- **Webhook:** `https://mira.example.com/api/channels/instagram/webhook`, subscribed to the `messages` field. Meta asks for a verify token. Generate one with `openssl rand -hex 32`.
+- **Unified-login configuration for Instagram** with the permissions `instagram_basic` and `instagram_manage_messages`.
+
+To receive comments on the account’s posts, also add the `instagram_manage_comments` permission and the `comments` webhook field. To publish posts, add the `instagram_content_publish` permission.
+
+Then enter the app’s details in `compose.override.yaml`. If the file already has an `environment` block, add these lines to it. Leave out the last line if you won’t publish posts to Instagram.
+
+```yaml
+services:
+  api:
+    environment:
+      Lurnet__Channels__Instagram__Enabled: "true"
+      Lurnet__Channels__Instagram__Provider: "meta"
+      Lurnet__Channels__Instagram__InboundEnabled: "true"
+      Lurnet__Channels__Instagram__RedirectUri: "https://mira.example.com/api/channels/instagram/oauth/callback"
+      Lurnet__Channels__Instagram__AppId: "your Meta app ID"
+      Lurnet__Channels__Instagram__AppSecret: "your Meta app secret"
+      Lurnet__Channels__Instagram__LoginConfigId: "your unified-login configuration ID"
+      Lurnet__Channels__Instagram__WebhookVerifyToken: "your verify token"
+      Lurnet__Channels__Instagram__ContentPublishingEnabled: "true"
+```
+
+Allow outbound HTTPS to `graph.facebook.com`. Meta also has to reach your hostname from the internet. After Mira restarts, [connect your agent’s Instagram account](./operate-across-channels#connect-the-channels-your-customers-use).
+
+### Enable TikTok or Shopee
+
+Both need an app from that platform. Write to [support@hereai.ai](mailto:support@hereai.ai) for the settings your installation needs.
+
 ## Back up and restore
 
 Set up backups before you store customer data. An installation has three things to keep. Losing the key ring makes saved credentials, such as model API keys and channel tokens, unreadable.
@@ -94,14 +146,14 @@ Set up backups before you store customer data. An installation has three things 
 | Key ring | `/keys` in the `api` service | Encryption keys and the installation's identity |
 | Uploads | `/blobs` in the `api` service | Uploaded and received files |
 
-Run the following from the `compose` directory. Store the two output files and a copy of `.env` away from the VM.
+Run the following from the `compose` directory. Store the two output files and a copy of `.env` away from the VM. If you created `compose.override.yaml`, keep a copy of it too.
 
 ```bash
 docker compose exec -T postgres pg_dump -U mira -d mira --format=custom > mira-db.dump
 docker compose exec -T api tar -czf - -C / keys blobs > mira-files.tgz
 ```
 
-To restore onto a new or emptied VM, install the same release with the same `.env`, but start only the database first. Restore before Mira starts for the first time.
+To restore onto a new or emptied VM, install the same release with the same `.env` and `compose.override.yaml`, but start only the database first. Restore before Mira starts for the first time.
 
 ```bash
 docker compose up -d --wait postgres
@@ -124,7 +176,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Your `.env` and data volumes stay in place. To go back to the previous release, restore the backup you took before the upgrade.
+Your `.env`, `compose.override.yaml` and data volumes stay in place. To go back to the previous release, restore the backup you took before the upgrade.
 
 ## If the installation does not start
 
@@ -135,61 +187,3 @@ Your `.env` and data volumes stay in place. To go back to the previous release, 
 | `api` does not become `healthy` | Wait two minutes on first start, then read `docker compose logs --tail=100 api`. |
 | The image fails to start with a platform or `exec format` error | The image runs on Linux AMD64 only. |
 | Activation reports **Purchase verification is currently unavailable** | Mira cannot reach the Subscription Hub. Allow outbound HTTPS from the VM to `subs.hereai.ai`. |
-
-## Install with the private deployment kit
-
-If your deployment uses the private kit, [download and extract it](./deploy-mira#download-the-deployment-kit) and stay in that directory. For an internal IPv4 address, follow the kit’s `operations/install-compose.md` certificate setup. The steps below use public DNS and automatic HTTPS.
-
-In the extracted `compose.customer.yml`, set the existing `image` field under `services.api` to `ghcr.io/herelabs/hereai-release:1.3.1`. This makes Compose use the same public image when you start or recreate the service.
-
-Copy the environment template with private file permissions.
-
-```bash
-umask 077
-cp .env.example .env
-```
-
-Open `.env` in an editor. Set these values before starting the containers.
-
-| Setting | Value to enter |
-| --- | --- |
-| `MIRA_VERSION` | Uncomment this line and set `MIRA_VERSION=1.3.1` for this kit. |
-| `DOMAIN`, `PUBLIC_BASE_URL` | Enter the bare hostname for `DOMAIN`. Use `https://` followed by that same hostname for `PUBLIC_BASE_URL`. |
-| `POSTGRES_PASSWORD`, `POSTGRES_CONNECTION` | Generate a unique database password. Replace the example password in **both** settings. Keep `Host=postgres` and keep the database name and user consistent with `POSTGRES_DB` and `POSTGRES_USER`. A random hex password avoids escaping problems in the connection string. |
-| `MIRA_ACTIVATION_REQUIRED`, `MIRA_SUBSCRIPTION_HUB_URL` | Keep activation set to `true`. Paste the actual HTTPS base URL of the Subscription Hub. |
-| `MIRA_LLM_API_KEY`, `REPLY_MODEL_POLICY_JSON` | Clear the two sample values if your administrator will [connect the workspace model](./connect-a-model) after sign-in. Set them here only if you intend to supply a deployment-wide default for replies. |
-
-### Enable Instagram direct messages
-
-If your team will sign in to Instagram with a username and password, set these entries in `.env`. In the supplied template you only need to change `Enabled` to `true`. If Instagram was disabled on an older installation, add any missing entries.
-
-```dotenv
-Lurnet__Channels__Instagram__Enabled=true
-Lurnet__Channels__Instagram__Provider=instagrapi
-Lurnet__Channels__Instagram__InboundEnabled=true
-Lurnet__Channels__Instagram__ManagedBridge=true
-```
-
-The Mira API container starts the included Python process and stores signed-in sessions on its existing keys volume. Allow outbound HTTPS to Instagram. After starting Mira, [connect your agent’s Instagram account](./operate-across-channels#connect-the-channels-your-customers-use).
-
-If you already run a separate Instagram bridge, keep its settings during a routine upgrade. To move existing accounts to the bundled process, follow the migration steps in the kit’s `operations/install-compose.md` before switching providers or signing in again.
-
-### Start Mira and check the address
-
-```bash
-docker compose -f compose.customer.yml config --quiet
-docker compose -f compose.customer.yml pull
-docker compose -f compose.customer.yml up -d
-docker compose -f compose.customer.yml ps
-```
-
-The first start initializes PostgreSQL and applies migrations. Wait for `api` and `postgres` to show `healthy` and for `caddy` to be running. Then check the address your team will actually use.
-
-```bash
-read -r -p 'Mira HTTPS address (without a trailing slash): ' MIRA_ORIGIN
-curl -fsS -o /dev/null -w 'Readiness HTTP %{http_code}\n' "$MIRA_ORIGIN/healthz/ready"
-```
-
-Expect HTTP `200`. Open that address in a browser and confirm the fresh installation shows the activation screen. If HTTPS fails, check DNS and the Caddy logs with `docker compose -f compose.customer.yml logs --tail=80 caddy`. If readiness stays unavailable, check the `api` and `postgres` service logs.
-
-Then [create the first administrator](#create-the-first-administrator). In the kit directory, open the shell with `docker compose -f compose.customer.yml exec api bash`. To enable encrypted backups with the private backup image, sign in to GHCR and follow `operations/backup-restore.md` in the kit.

@@ -12,7 +12,7 @@ This walkthrough uses OpenAI. If your organization already has a funded API proj
 
 ## Set up text generation in Mira
 
-Open **Settings → Generation model** in the workspace you want to configure. Under **Model & API key**, enter these values for a direct OpenAI connection using Chat Completions.
+Open **Settings → AI and connections → Generation model** in the workspace you want to configure. Under **Model & API key**, enter these values for a direct OpenAI connection using Chat Completions.
 
 | Field | Value for this example |
 | --- | --- |
@@ -35,7 +35,7 @@ For a model that uses the Responses API, choose **OpenAI (Responses, reasoning +
 
 | Symptom | What to check |
 | --- | --- |
-| **Requires admin access.** | Ask a workspace administrator to open **Settings → Generation model**. |
+| **Requires admin access.** | Ask a workspace administrator to open **Settings → AI and connections → Generation model**. |
 | Authentication or model-access error | Confirm that the key belongs to the intended provider project, can call the selected endpoint, and has access to the exact model ID. |
 | Billing or quota error | Check the API organization's credit balance, usage limits and rate limits. A new credit purchase can take a few minutes to appear. |
 | You changed the model or endpoint, but the test still uses the previous one | With an empty key field, **Test connection** checks the saved configuration. Enter the matching key to test the edited fields before saving. |

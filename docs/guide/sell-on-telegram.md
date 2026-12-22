@@ -2,7 +2,7 @@
 
 Sell a recording through a private chat with your Telegram bot. The customer asks to buy it, your team reviews the sale in Mira, and the bot sends a Stars invoice. The recording goes to the customer after Telegram confirms payment.
 
-You'll need a Workspace Admin or a Reviewer with workspace-wide access, a working workspace model, a Telegram bot dedicated to the sales agent, and a small MP3 you own. **Test as a customer** simulates purchases. Paying a live bot spends real Stars. [Set up an agent and send your first reviewed reply](./first-reviewed-reply)
+You'll need a Workspace Admin or a Reviewer with workspace-wide access, a working workspace model, a Telegram bot dedicated to the sales agent, and a small MP3 you own. **Set up → Test** simulates purchases. Paying a live bot spends real Stars. [Set up an agent and send your first reviewed reply](./first-reviewed-reply)
 
 ## Prepare the product
 
@@ -12,9 +12,9 @@ You'll need a Workspace Admin or a Reviewer with workspace-wide access, a workin
 
 ## Set up the sales agent
 
-1. In **Agents**, open your sales agent or choose **+ New agent** to create one. Under **Set up → Purpose**, choose **Sell paid content in chat**. In **Reply capabilities**, choose **Use the suggestions for this purpose** if offered. Check **Sell paid content** and select **Confirm**. If a second reviewer is required, wait for approval.
-2. Open **Set up → Data → Products**. If **This agent works with all products** is off, select **Guided Breathing** and **Save**. The agent needs a product before you can draft and approve its **Profile**.
-3. With an approved profile, check **Set up → Sending** for **CoPilot** and **Set up → Channel → Telegram** for **Live**. [Connect your Telegram bot](./connect-a-channel)
+1. In **Agents**, open your sales agent or choose **+ New agent** to create one. Under **Set up → Purpose**, choose **Sell paid content in chat**. Check that **Sell paid content** is ticked under **What its replies may do** and select **Confirm reply capabilities**. If a second reviewer is required, wait for approval.
+2. Open **Set up → Data → Products** and choose **Add products**. Tick **Guided Breathing** and select **Add 1**. If the agent already has products, choose **Edit → Add → From the workspace's products** first. The agent needs a product before you can draft and approve its **Profile**.
+3. With an approved profile, check **Set up → Go live → Sending** for **A person sends every reply** and **Set up → Channels → Telegram** for **Receiving**. [Connect your Telegram bot](./connect-a-channel)
 
 ## Review the order and collect payment
 

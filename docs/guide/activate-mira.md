@@ -31,7 +31,7 @@ Use the account your team provided. If you're setting up a new team and the logi
 - **Hosted installation with closed registration.** Ask your workspace administrator or provider for access.
 - **New self-hosted installation with closed registration.** The deployment operator creates the first workspace and administrator using the [Docker Compose](./install-compose#create-the-first-administrator) or [Kubernetes](./install-kubernetes#create-the-first-administrator) instructions.
 
-After sign-in, members with workspace-wide access can check the installation's plan and expiry under **Settings → Subscription**.
+After sign-in, members with workspace-wide access can check the installation's plan and expiry under **Settings → Workspace → Subscription**.
 
 ## If activation stops
 

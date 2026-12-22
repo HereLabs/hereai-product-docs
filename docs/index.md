@@ -5,9 +5,26 @@ description: Connect customer channels, manage conversations in one Inbox and se
 ---
 
 <script setup>
-function openSearch() {
-  document.querySelector('#local-search button')?.click()
+import { onBeforeUnmount } from 'vue'
+import { withBase } from 'vitepress'
+
+let observer
+function openSearch(event) {
+  const opener = event.currentTarget
+  const button = document.querySelector('#local-search button')
+  if (!button) return
+  observer?.disconnect()
+  // VitePress mounts the local search box directly under body, outside this page.
+  observer = new MutationObserver(records => {
+    if (!records.some(record => [...record.removedNodes].some(node =>
+      node instanceof Element && node.matches('.VPLocalSearchBox')))) return
+    observer.disconnect()
+    if (opener.isConnected && document.activeElement === document.body) opener.focus({ preventScroll: true })
+  })
+  observer.observe(document.body, { childList: true })
+  button.click()
 }
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <main class="docs-hub">
@@ -23,19 +40,28 @@ Run customer conversations across Telegram, Instagram, email, and your website f
 
 </div>
 
-<a class="featured-guide" href="./guide/first-reviewed-reply.html">
-<img src="/guide-cover.webp" alt="" width="720" height="350">
-<div class="feature-caption"><span>Quickstart</span><strong>Send your first reviewed reply</strong></div>
-</a>
+<section class="featured-guide" aria-labelledby="first-reply-guide">
+<img class="guide-cover" :src="withBase('/guide-cover.webp')" width="720" height="480" alt="" />
+<div class="guide-preview">
+<h2 id="first-reply-guide">Send your first reviewed reply</h2>
+<dl class="reply-example">
+  <dt>Customer</dt>
+  <dd>Are you open on Saturdays?</dd>
+  <dt>Sample draft</dt>
+  <dd>We’re closed on Saturdays. You can reach us Monday to Friday, 09:00–17:00 UTC.</dd>
+</dl>
+<a href="./guide/first-reviewed-reply.html">Open the first reply guide</a>
+</div>
+</section>
 </div>
 
 ## Start here
 
-<div class="start-paths">
-<a href="./guide/what-is-mira.html"><strong>What is Mira?</strong><span>See how a team takes a campaign from a published post to a conversation and a sale.</span></a>
+<nav class="start-paths" aria-label="Start here">
+<a href="./guide/what-is-mira.html"><strong>What is Mira?</strong><span>Follow a studio from a buyer’s first message to their next visit.</span></a>
 <a href="./guide/deploy-mira.html"><strong>Deploy Mira</strong><span>Install Mira on a Linux server or Kubernetes cluster and open it at your own HTTPS address.</span></a>
 <a href="./guide/activate-mira.html"><strong>Buy and activate Mira</strong><span>Buy a subscription on Alibaba Cloud, find your purchase key, and activate your installation.</span></a>
-</div>
+</nav>
 
 ## Browse by task
 
@@ -57,16 +83,19 @@ Run customer conversations across Telegram, Instagram, email, and your website f
 
 - [Create your first agent](./guide/create-an-agent)
 - [Prepare agent knowledge](./guide/prepare-knowledge)
-- [Test as a customer](./guide/test-your-agent)
+- [Set up → Test](./guide/test-your-agent)
 - [Connect a Telegram bot](./guide/connect-a-channel)
 - [Go live with human review](./guide/go-live)
 
 </section>
 <section class="work">
 
-### Channel operations and sales
+### Inbox, CRM and Performance
 
 - [Operate across channels](./guide/operate-across-channels)
+- [Publish a post](./guide/publish-a-post)
+- [CRM contact history and notes](./guide/operate-across-channels#crm-customer-history-and-handoff-notes)
+- [Read Performance reports](./guide/operate-across-channels#performance-reports-and-the-daily-briefing)
 - [Sell a digital product on Telegram](./guide/sell-on-telegram)
 - [Review a reply](./guide/review-a-reply)
 - [Take over a conversation](./guide/human-handoff)
