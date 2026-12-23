@@ -39,7 +39,7 @@ Check your role and access to the selected agent. For a customer reply, read the
 
 ## Why can’t I turn on automatic replies?
 
-Open **Set up → Go live → Sending** and read **Before you can turn it on**. Each line names what is missing and links to the page that settles it. If the list says this server has not enabled automatic sending, ask the person who installed Mira to [allow it](./install-compose#allow-automatic-replies). [Turn on automatic replies](./go-live#turn-on-automatic-replies-later)
+Open **Set up → Go live → Sending** and read **Before you can turn it on**. Each line names what is missing and links to the page that settles it. If the list says this server has not enabled automatic sending, it was turned off for the whole installation. The person who installed Mira can allow it again on [Docker Compose](./install-compose#allow-automatic-replies) or [Kubernetes](./install-kubernetes#allow-automatic-replies). [Turn on automatic replies](./go-live#turn-on-automatic-replies-later)
 
 ## Why is a website enquiry waiting for review?
 

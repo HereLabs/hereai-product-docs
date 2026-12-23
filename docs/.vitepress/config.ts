@@ -45,6 +45,7 @@ export default defineConfig({
           { text: 'Connect a Telegram bot', link: '/guide/connect-a-channel' },
           { text: 'Connect email', link: '/guide/connect-email' },
           { text: 'Connect a website', link: '/guide/connect-website' },
+          { text: 'Set up Instagram, TikTok and Shopee', link: '/guide/channel-apps' },
           { text: 'Go live with human review', link: '/guide/go-live' },
         ],
       }, {

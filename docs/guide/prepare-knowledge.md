@@ -49,5 +49,3 @@ To retire a fact without replacing it, open its row in **Knowledge** and choose 
 ## Read pages from your website
 
 Choose **Add → Read a website**, enter the address under **Your website** and select **Ingest**. Each page becomes its own document, and replies can use it as soon as it is saved. Open the new rows, check the text with **Read**, and choose **Stop using** for any page the agent shouldn’t answer from.
-
-Website reading runs on Docker Compose installations. On Kubernetes, paste the text or upload files instead.

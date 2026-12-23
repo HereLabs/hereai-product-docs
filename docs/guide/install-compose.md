@@ -29,7 +29,7 @@ cp .env.example .env
 openssl rand -hex 32
 ```
 
-Open `.env` in an editor and fill in both values.
+Open `.env` in an editor and fill in these two values. The rest of the file is optional.
 
 | Setting | Value to enter |
 | --- | --- |
@@ -86,55 +86,25 @@ If the instance is awaiting activation, [activate your Mira subscription](./acti
 
 ## Optional settings
 
-Some features need a setting on the server. Put these settings in a file named `compose.override.yaml` next to `compose.yaml`. Docker Compose reads both files, and `git pull` leaves yours alone. The file can hold secrets, so keep it as private as `.env`.
+These settings are in `.env`, each with a `#` in front. Remove the `#`, enter your value, then run `docker compose up -d` in the `compose` directory.
 
-After you change it, run `docker compose up -d` in the `compose` directory.
+If you installed 1.3.1 or earlier, [upgrade](#upgrade) first. Then copy the lines you need from the new `.env.example` into your `.env`.
 
-### Allow automatic replies
+### Automatic replies {#allow-automatic-replies}
 
-A person approves every reply unless your team turns on automatic replies for an agent. The server must allow that first:
+An agent can send replies on its own once it passes the release check and a reviewer [turns that on for it](./go-live#turn-on-automatic-replies-later). To have a person approve every reply on this installation, whatever is chosen for an agent, set:
 
-```yaml
-services:
-  api:
-    environment:
-      Lurnet__AutoPilot__AllowAutoSend: "true"
+```ini
+ALLOW_AUTOMATIC_REPLIES=false
 ```
 
-This changes nothing for your agents by itself. A reviewer still confirms automatic replies for each agent under [Set up → Go live → Sending](./go-live#turn-on-automatic-replies-later).
+### Instagram, TikTok and Shopee {#enable-instagram-direct-messages}
 
-### Enable Instagram direct messages
+Each of these channels needs an app that you register on that platform. [Set up Instagram, TikTok and Shopee](./channel-apps) takes you through it and names the settings to save here.
 
-Mira connects to Instagram through an app in your own Meta developer account. In that app, set up the following, with your hostname in place of `mira.example.com`:
+### A mail server on your private network
 
-- **OAuth redirect:** `https://mira.example.com/api/channels/instagram/oauth/callback`.
-- **Webhook:** `https://mira.example.com/api/channels/instagram/webhook`, subscribed to the `messages` field. Meta asks for a verify token. Generate one with `openssl rand -hex 32`.
-- **Unified-login configuration for Instagram** with the permissions `instagram_basic` and `instagram_manage_messages`.
-
-To receive comments on the account’s posts, also add the `instagram_manage_comments` permission and the `comments` webhook field. To publish posts, add the `instagram_content_publish` permission.
-
-Then enter the app’s details in `compose.override.yaml`. If the file already has an `environment` block, add these lines to it. Leave out the last line if you won’t publish posts to Instagram.
-
-```yaml
-services:
-  api:
-    environment:
-      Lurnet__Channels__Instagram__Enabled: "true"
-      Lurnet__Channels__Instagram__Provider: "meta"
-      Lurnet__Channels__Instagram__InboundEnabled: "true"
-      Lurnet__Channels__Instagram__RedirectUri: "https://mira.example.com/api/channels/instagram/oauth/callback"
-      Lurnet__Channels__Instagram__AppId: "your Meta app ID"
-      Lurnet__Channels__Instagram__AppSecret: "your Meta app secret"
-      Lurnet__Channels__Instagram__LoginConfigId: "your unified-login configuration ID"
-      Lurnet__Channels__Instagram__WebhookVerifyToken: "your verify token"
-      Lurnet__Channels__Instagram__ContentPublishingEnabled: "true"
-```
-
-Allow outbound HTTPS to `graph.facebook.com`. Meta also has to reach your hostname from the internet. After Mira restarts, [connect your agent’s Instagram account](./operate-across-channels#connect-the-channels-your-customers-use).
-
-### Enable TikTok or Shopee
-
-Both need an app from that platform. Write to [support@hereai.ai](mailto:support@hereai.ai) for the settings your installation needs.
+To let agents use a mailbox on a server at 10.x, 172.16–31.x or 192.168.x, set `EMAIL_ALLOW_PRIVATE_MAIL_HOSTS=true`.
 
 ## Back up and restore
 
@@ -146,14 +116,14 @@ Set up backups before you store customer data. An installation has three things 
 | Key ring | `/keys` in the `api` service | Encryption keys and the installation's identity |
 | Uploads | `/blobs` in the `api` service | Uploaded and received files |
 
-Run the following from the `compose` directory. Store the two output files and a copy of `.env` away from the VM. If you created `compose.override.yaml`, keep a copy of it too.
+Run the following from the `compose` directory. Store the two output files and a copy of `.env` away from the VM.
 
 ```bash
 docker compose exec -T postgres pg_dump -U mira -d mira --format=custom > mira-db.dump
 docker compose exec -T api tar -czf - -C / keys blobs > mira-files.tgz
 ```
 
-To restore onto a new or emptied VM, install the same release with the same `.env` and `compose.override.yaml`, but start only the database first. Restore before Mira starts for the first time.
+To restore onto a new or emptied VM, install the same release with the same `.env`, but start only the database first. Restore before Mira starts for the first time.
 
 ```bash
 docker compose up -d --wait postgres
@@ -168,6 +138,8 @@ After the restore, the activation page shows the same **Instance ID** as before 
 
 Take a backup first. A new release migrates the database when it starts.
 
+**From 1.3.1 or earlier,** automatic replies are now allowed. If they were already turned on for an agent, it starts sending to customers by itself once it passes the release check. To keep a person approving every reply, add `ALLOW_AUTOMATIC_REPLIES=false` to `.env` before you start the new release.
+
 ```bash
 cd hereai-release
 git pull
@@ -176,14 +148,14 @@ docker compose pull
 docker compose up -d
 ```
 
-Your `.env`, `compose.override.yaml` and data volumes stay in place. To go back to the previous release, restore the backup you took before the upgrade.
+Your `.env` and data volumes stay in place. To go back to the previous release, restore the backup you took before the upgrade.
 
 ## If the installation does not start
 
 | What you see | What to check |
 | --- | --- |
-| `docker compose config` names a missing setting | Fill in that setting in `.env`. Both are required. |
+| `docker compose config` names a missing setting | Fill in that setting in `.env`. `DOMAIN` and `POSTGRES_PASSWORD` are required. |
 | The browser reports a certificate error, or the address does not load | The hostname must resolve to this VM and incoming TCP 80 and 443 must be open. Read `docker compose logs --tail=80 caddy`. |
-| `api` does not become `healthy` | Wait two minutes on first start, then read `docker compose logs --tail=100 api`. |
+| `api` does not become `healthy` | Wait two minutes on first start, then read `docker compose logs --tail=100 api`. If you just changed a channel’s settings, the log names the one to correct. |
 | The image fails to start with a platform or `exec format` error | The image runs on Linux AMD64 only. |
 | Activation reports **Purchase verification is currently unavailable** | Mira cannot reach the Subscription Hub. Allow outbound HTTPS from the VM to `subs.hereai.ai`. |

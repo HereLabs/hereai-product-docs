@@ -113,15 +113,49 @@ Look for `Provisioned tenant` followed by the administrator's email.
 
 If the instance is awaiting activation, [activate your Mira subscription](./activate-mira). Once active, sign in with the administrator account.
 
-## What the chart does not offer yet {#enable-instagram-direct-messages}
+## Optional settings
 
-With the chart, your agents can work on Telegram, email and website enquiry forms, and a person reviews each reply. These features need a setting it does not have yet:
+These settings go in `my-values.yaml`. After a change, run the `helm upgrade` command from [Install the chart](#install-the-chart) again. If you installed 1.3.1 or earlier, [upgrade](#upgrade) first.
 
-- Automatic replies. A person approves every reply.
-- Instagram, TikTok and Shopee.
-- **Read a website** in Knowledge. Paste the text or upload files instead.
+### Automatic replies {#allow-automatic-replies}
 
-If you need one of them, use [Docker Compose](./install-compose#optional-settings) or write to [support@hereai.ai](mailto:support@hereai.ai).
+An agent can send replies on its own once it passes the release check and a reviewer [turns that on for it](./go-live#turn-on-automatic-replies-later). To have a person approve every reply on this installation, whatever is chosen for an agent, set:
+
+```yaml
+autoSendEnabled: false
+```
+
+### Instagram, TikTok and Shopee {#enable-instagram-direct-messages}
+
+Each of these channels needs an app that you register on that platform. [Set up Instagram, TikTok and Shopee](./channel-apps) takes you through it and names the settings to save here.
+
+The credentials from that app go in the `mira-secrets` Secret. Write them to a file named `channel-secrets.yaml`, with quotes around each value. This example is for Shopee:
+
+```yaml
+stringData:
+  shopee-partner-id: "1234567"
+  shopee-partner-key: "your Live Key"
+```
+
+Add them to the Secret, then delete the file:
+
+```bash
+kubectl -n mira patch secret mira-secrets --patch-file channel-secrets.yaml
+rm channel-secrets.yaml
+```
+
+Turn the channel on in `my-values.yaml`, then run the `helm upgrade` command. If a credential is missing from the Secret, the command stops and names it, and Mira keeps running as before.
+
+```yaml
+shopee:
+  enabled: true
+```
+
+To replace a credential later, change the Secret the same way and restart Mira with `kubectl -n mira rollout restart deployment/mira-api`.
+
+### A mail server on your private network
+
+To let agents use a mailbox on a server at 10.x, 172.16–31.x or 192.168.x, set `mailboxAllowPrivateNetworkHosts: true`.
 
 ## Back up
 
@@ -139,6 +173,11 @@ For recovery, use your cluster's volume backup tooling for the three volume clai
 ## Upgrade
 
 Take a backup first. A new release migrates the database when it starts.
+
+**From 1.3.1 or earlier,** two defaults change:
+
+- Automatic replies are now allowed. If they were already turned on for an agent, it starts sending to customers by itself once it passes the release check. To keep a person approving every reply, add `autoSendEnabled: false` to `my-values.yaml` before you upgrade.
+- **Read a website** in Knowledge now works. A website that was added earlier and never read is read after the upgrade.
 
 ```bash
 cd hereai-release

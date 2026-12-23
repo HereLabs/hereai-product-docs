@@ -29,7 +29,7 @@ Under **Advanced delivery services**, choose the service your administrator conf
 
 Mira does not connect to a mail server whose host resolves only to a private address, such as 10.x, 172.16–31.x or 192.168.x. Sync then fails with **Mailbox host resolves only to private, loopback, link-local, or reserved addresses.** If the server is on your own network, ask the administrator who installed Mira to allow it:
 
-- **Docker Compose:** in `hereai-release`, run `git pull`. Add `EMAIL_ALLOW_PRIVATE_MAIL_HOSTS=true` to `compose/.env`, then run `docker compose up -d` in `compose`.
-- **Kubernetes:** in `hereai-release`, run `git pull`. Add `mailboxAllowPrivateNetworkHosts: true` to `my-values.yaml`, then run the `helm upgrade` command from [Upgrade](./install-kubernetes#upgrade).
+- **Docker Compose:** `EMAIL_ALLOW_PRIVATE_MAIL_HOSTS=true` in `.env`. [Change an optional setting](./install-compose#optional-settings)
+- **Kubernetes:** `mailboxAllowPrivateNetworkHosts: true` in `my-values.yaml`. [Change an optional setting](./install-kubernetes#optional-settings)
 
 Then check **Last inbox sync** on the Email card again. Loopback and reserved addresses stay refused whatever the setting says.

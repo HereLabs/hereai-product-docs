@@ -29,7 +29,7 @@ When your reviewers approve most drafts unchanged, the agent can start sending s
 | A default person for unassigned work | In the agent’s **Set up → Settings → Assignment**, choose a **Default assignee** and select **Save as pending version**. The version takes effect once it is approved. |
 | Approved sending limits | A workspace admin chooses **Edit** under **Limits when Mira sends on its own**, then sets the channels and the most replies per hour. |
 | The release check | A workspace admin opens **Settings → Trust Center → Readiness**, checks the evidence under **Automatic sending**, and records the review as **Ready**. The default targets include 500 approved replies accepted by the channel and messages on seven days in a row. |
-| Automatic sending on this server | The person who installed Mira [allows it on Docker Compose](./install-compose#allow-automatic-replies). The Kubernetes chart does not offer it yet. |
+| Automatic sending on this server | It was turned off for the whole installation. The person who installed Mira can allow it again on [Docker Compose](./install-compose#allow-automatic-replies) or [Kubernetes](./install-kubernetes#allow-automatic-replies). |
 
 When nothing is left on the list, a workspace reviewer or admin chooses **Confirm automatic replies**. Recent drafts already in the Inbox can then send once their checks pass. To return to review, choose **Require human review**.
 

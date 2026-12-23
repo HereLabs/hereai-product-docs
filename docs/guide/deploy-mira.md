@@ -37,5 +37,6 @@ Mira needs outbound HTTPS from the server to:
 - `subs.hereai.ai`, the HereAI Subscription Hub, for activation and periodic subscription checks.
 - Your model provider, once a model is connected.
 - `api.telegram.org`, if you connect a Telegram bot.
-- `graph.facebook.com`, if you connect an Instagram account.
+- `graph.facebook.com` for Instagram, `business-api.tiktok.com` for TikTok and `partner.shopeemobile.com` for Shopee, if you connect them.
+- Your website, if an agent should read its pages.
 - Let's Encrypt, for the automatic certificate in the Docker Compose installation.
