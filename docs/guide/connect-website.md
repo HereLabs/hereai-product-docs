@@ -10,10 +10,10 @@ A visitor submits a question and an email address. **Customer support** receives
 
 ## Configure the public form
 
-1. As a Workspace Admin, open **Agents → Customer support → Set up → Channel → Website**.
+1. As a Workspace Admin, open **Agents → Customer support → Set up → Channels** and choose **Connect** in the **Website** row.
 2. In **Appearance & wording**, choose a display name, visitor languages and the wording for each language. For the receipt, tell the visitor where to look for a response, for example “We received your enquiry. Our team will reply by email.”
 3. Under **Services & questions**, check the options visitors will see. For a simple English form, use a service such as **Customer support** and ask for the question the visitor wants answered.
-4. Use the preview to read the form as a visitor. Open **Publishing & limits**, review the request limits, and select **Enable public enquiries**.
+4. Use the preview to check the wording and button colour. A single service is selected automatically. With several services, select each one to see its questions. Open **Publishing & limits**, review the request limits, and select **Enable public enquiries**.
 5. For a standalone page, leave **Allowed embedding origins** empty. For an embedded form, enter the website's exact HTTPS origin, such as `https://www.example.com`, on its own line. Check the review box and choose **Save website settings**.
 
 ## Share and verify the saved form

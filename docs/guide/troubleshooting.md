@@ -8,19 +8,26 @@ Open your installation’s `/activate` page and enter the product authorization 
 
 ## Why does my model connection test fail?
 
-In **Settings → Generation model**, check that the selected provider issued the key and that its project has billing enabled and access to the model ID you entered. When trying a replacement key, enter it before testing. If the test reports a network error, ask the installer to check that Mira can reach the provider endpoint. After a successful test, save and run a customer question through the agent. [Connect a model provider](./connect-a-model)
+In **Settings → AI and connections → Generation model**, check that the selected provider issued the key and that its project has billing enabled and access to the model ID you entered. When trying a replacement key, enter it before testing. If the test reports a network error, ask the installer to check that Mira can reach the provider endpoint. After a successful test, save and run a customer question through the agent. [Connect a model provider](./connect-a-model)
 
 ## Why is a setup step locked?
 
-Look at the waiting item on **Agent setup → Overview**. Use **Go to** to open its prerequisite. Complete **Purpose**, then **Data**, then get **Profile** approved. Return to the overview to see which items are now available.
+Open the agent’s **Set up** page and check the next required step. You can prepare materials in **Data** while it waits for **Purpose**. Choose the purpose, finish the required data and get **Profile** approved. Check **Channels** separately to verify that messages arrive.
 
 ## Why did my agent use the old answer?
 
-Check the agent name and the source’s status in **Knowledge**. A newer document may have replaced it. If your team uses a knowledge summary, compare the approved version with the draft. After review, send a **new** test question so you can check a reply generated with the current information. [Prepare agent knowledge](./prepare-knowledge)
+Check that you are in the right agent, then open **Set up → Data → Knowledge**.
+
+- **Review only** under **In use** means the agent can’t answer from that document yet. Open **Improve** and approve the facts suggested from it.
+- If the new text contradicts an approved fact, both are waiting in **Improve**. Choose which one the agent should use.
+- If **Improve** says a fact needs an updated summary, review the new version under **Summary of eligible knowledge**.
+- If the old answer is written into **Profile** or a rule, change it there too.
+
+Then send a **new** test question so you can check a reply generated with the current information. [Prepare agent knowledge](./prepare-knowledge)
 
 ## Where did my customer’s message go? {#where-did-my-customers-message-go}
 
-Check which agent owns the channel. In its **Inbox**, check **Owner** and other active filters, including unassigned conversations. For Telegram, check receive status on the channel card. For email, check inbound settings and whether the sender is blocked. If you used **Test as a customer**, return to that panel on the agent’s overview to find the test exchange.
+Check which agent owns the channel. In its **Inbox**, check the active filters. In a shared Inbox, check **Owner** and include unassigned conversations. For Telegram, check receive status on the channel card. For email, check **Last inbox sync**. On any channel, check whether the sender is listed in **Blocked senders** under **Set up → Go live → Sending**. For a test exchange, return to **Set up → Test** for that agent.
 
 ## Was the reply actually sent?
 
@@ -28,8 +35,12 @@ Open the exact reply in **Inbox** and read its saved delivery state. **Test repl
 
 ## Why can’t I approve this draft?
 
-Check your role and access to the selected agent. For a customer reply, read the latest message: if the customer wrote again, use **Regenerate** and review the updated draft. For a setup change that requires independent review, ask another eligible reviewer to approve it.
+Check your role and access to the selected agent. For a customer reply, read the latest message: if the customer wrote again, use **Regenerate** and review the updated draft. If Mira flags a claim or says the reply violates a hard rule, [settle the warning](./review-a-reply#settle-what-mira-flags) first. For a setup change that requires independent review, ask another eligible reviewer to approve it.
+
+## Why can’t I turn on automatic replies?
+
+Open **Set up → Go live → Sending** and read **Before you can turn it on**. Each line names what is missing and links to the page that settles it. If the list says this server has not enabled automatic sending, it was turned off for the whole installation. The person who installed Mira can allow it again on [Docker Compose](./install-compose#allow-automatic-replies) or [Kubernetes](./install-kubernetes#allow-automatic-replies). [Turn on automatic replies](./go-live#turn-on-automatic-replies-later)
 
 ## Why is a website enquiry waiting for review?
 
-Website enquiries receive a human-reviewed email reply. Open the enquiry in **Inbox**, check the reply address and content, and confirm that the selected agent has a working Email channel. [Connect a customer channel](./connect-a-channel)
+Website enquiries receive a human-reviewed email reply. Open the enquiry in **Inbox**, check the reply address and content, and confirm that the selected agent has a working Email channel. [Verify email sending and receiving](./connect-email#verify-sending-and-receiving). If the enquiry never reached the Inbox, [check the published website form](./connect-website#share-and-verify-the-saved-form).

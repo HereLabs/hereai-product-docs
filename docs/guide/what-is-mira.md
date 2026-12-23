@@ -1,6 +1,6 @@
 # What is Mira?
 
-Mira is a workspace for teams that run customer channels together. A teammate can publish a promotion, another can answer the questions it brings in, and both can see what happened in the customer's conversation. A Telegram buyer can also pay for a digital product and receive it in the same chat.
+Mira helps teams that sell through conversations answer customers in their brand’s voice. Your agent draws on the product details and policies you give it. Your team decides which replies need review and can pick up the conversation when a buyer returns.
 
 ## Follow a campaign from post to purchase
 
@@ -15,16 +15,22 @@ Imagine a studio launching a guided breathing audio track. Some customers will a
   </ol>
 </div>
 
-The team can check payment and file delivery separately. For a quote request that needs a price or delivery estimate from a person, the team can keep the request open as a product enquiry. [Sell a digital product on Telegram](./sell-on-telegram) · [Track a product enquiry](./track-an-enquiry)
+## When the buyer comes back
+
+The next day the buyer writes, “I paid yesterday. Where’s my recording?” A teammate opens the Telegram conversation in the Inbox and checks the sale notice for the payment and file delivery. If the payment succeeded and a file is missing, the reviewer can use **Send files again** when offered. A teammate with workspace-wide access can open **CRM → Contacts**, select the buyer and check **Relationship timeline** for earlier messages and the recorded purchase. [Sell a digital product on Telegram](./sell-on-telegram)
+
+Other sales start with a question that needs a person. If a buyer asks for a quote for 20 units, a team with product enquiries configured can link the request to the conversation, record the quantity and ask where the goods should be delivered. The next teammate can see which details are still needed for the quote. [Track a product enquiry](./track-an-enquiry)
 
 ## Choose the channels your customers use
 
 | Where the customer starts | How the team responds |
 | --- | --- |
 | Telegram bot chat | Review and send a reply in the same private chat. An agent configured for paid content can also invoice the buyer in Stars. |
-| Instagram DM | Read and reply in the Inbox using the agent's connected Instagram account. |
+| Instagram DM or post comment | Read and reply in the Inbox using the agent's connected Instagram account. A reply to a comment goes to the commenter as a private message. |
 | Email | Receive messages and reply using the agent's connected mailbox. |
 | Website form | Collect the visitor's question and email address. Review the reply in the Inbox and send it by email. |
+| TikTok DM | Read and reply in the Inbox using the agent's connected TikTok business account. |
+| Shopee chat | Read questions from the shop's buyers in the Inbox and send approved replies back to the shop chat. |
 
 Choose which accounts to connect and where to publish. The channel guide walks through a first message on each connection and shows how to find the conversation in the Inbox. [Operate across channels](./operate-across-channels)
 

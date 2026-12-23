@@ -18,7 +18,7 @@ Install one Mira instance and its PostgreSQL database into their own namespace w
 - Point your Mira hostname at an ingress controller that redirects HTTP to HTTPS.
 - Allow outbound HTTPS to `ghcr.io` and Docker Hub for images, and to `subs.hereai.ai`, the HereAI Subscription Hub, for activation.
 
-## Install from the public repository
+## Install Mira
 
 Download the [public Helm chart](https://github.com/HereLabs/hereai-release/tree/main/helm/mira). On a fresh installation, create a dedicated namespace and the database password Secret. Run the last command once, on first install only.
 
@@ -64,7 +64,7 @@ ingress:
   tlsSecret: mira-tls
 ```
 
-The chart pulls `ghcr.io/herelabs/hereai-release:1.3.1` anonymously and enables Telegram receiving. It uses the cluster’s default StorageClass unless you set `storageClassName` in your values file.
+The chart pulls `ghcr.io/herelabs/hereai-release` anonymously and enables Telegram receiving. It uses the cluster’s default StorageClass unless you set `storageClassName` in your values file.
 
 ```bash
 helm upgrade --install mira ./helm/mira -n mira -f my-values.yaml --wait --timeout 15m
@@ -113,6 +113,50 @@ Look for `Provisioned tenant` followed by the administrator's email.
 
 If the instance is awaiting activation, [activate your Mira subscription](./activate-mira). Once active, sign in with the administrator account.
 
+## Optional settings
+
+These settings go in `my-values.yaml`. After a change, run the `helm upgrade` command from [Install the chart](#install-the-chart) again. If you installed 1.3.1 or earlier, [upgrade](#upgrade) first.
+
+### Automatic replies {#allow-automatic-replies}
+
+An agent can send replies on its own once it passes the release check and a reviewer [turns that on for it](./go-live#turn-on-automatic-replies-later). To have a person approve every reply on this installation, whatever is chosen for an agent, set:
+
+```yaml
+autoSendEnabled: false
+```
+
+### Instagram, TikTok and Shopee {#enable-instagram-direct-messages}
+
+Each of these channels needs an app that you register on that platform. [Set up Instagram, TikTok and Shopee](./channel-apps) takes you through it and names the settings to save here.
+
+The credentials from that app go in the `mira-secrets` Secret. Write them to a file named `channel-secrets.yaml`, with quotes around each value. This example is for Shopee:
+
+```yaml
+stringData:
+  shopee-partner-id: "1234567"
+  shopee-partner-key: "your Live Key"
+```
+
+Add them to the Secret, then delete the file:
+
+```bash
+kubectl -n mira patch secret mira-secrets --patch-file channel-secrets.yaml
+rm channel-secrets.yaml
+```
+
+Turn the channel on in `my-values.yaml`, then run the `helm upgrade` command. If a credential is missing from the Secret, the command stops and names it, and Mira keeps running as before.
+
+```yaml
+shopee:
+  enabled: true
+```
+
+To replace a credential later, change the Secret the same way and restart Mira with `kubectl -n mira rollout restart deployment/mira-api`.
+
+### A mail server on your private network
+
+To let agents use a mailbox on a server at 10.x, 172.16–31.x or 192.168.x, set `mailboxAllowPrivateNetworkHosts: true`.
+
 ## Back up
 
 Set up backups before you store customer data. An installation has three things to keep: the database, the key ring in `/keys` and the uploads in `/blobs`. Losing the key ring makes saved credentials, such as model API keys and channel tokens, unreadable. Also keep `my-values.yaml` and the `mira-secrets` Secret.
@@ -130,6 +174,11 @@ For recovery, use your cluster's volume backup tooling for the three volume clai
 
 Take a backup first. A new release migrates the database when it starts.
 
+**From 1.3.1 or earlier,** two defaults change:
+
+- Automatic replies are now allowed. If they were already turned on for an agent, it starts sending to customers by itself once it passes the release check. To keep a person approving every reply, add `autoSendEnabled: false` to `my-values.yaml` before you upgrade.
+- **Read a website** in Knowledge now works. A website that was added earlier and never read is read after the upgrade.
+
 ```bash
 cd hereai-release
 git pull
@@ -137,110 +186,3 @@ helm upgrade --install mira ./helm/mira -n mira -f my-values.yaml --wait --timeo
 ```
 
 Your values file, volume claims and Secrets stay in place.
-
-## Install with the private deployment kit
-
-Use the following procedure if your deployment uses the private OCI chart and kit.
-
-### Prepare the cluster
-
-- Use Kubernetes 1.25 or later, `kubectl` and Helm 3.8 or later. Check `kubectl config current-context` before creating resources.
-- Point your Mira hostname at the ingress controller. Have a working cert-manager `ClusterIssuer` for this host and a storage class that provisions ReadWriteOnce volumes. You can list them with `kubectl get clusterissuer,storageclass,ingressclass`.
-- Allow image pulls from the registry and outbound HTTPS from Mira to the Subscription Hub. Ensure the ingress passes the original HTTPS scheme through to Mira.
-- [Download the deployment kit](./deploy-mira#download-the-deployment-kit). Continue in the same Bash shell on your administration workstation with `MIRA_RELEASE` and `REGISTRY_USER` set.
-
-If you use a managed PostgreSQL database, a certificate you supply yourself, or an internal IPv4 address without DNS, follow the matching values examples in the kit's `operations/install-kubernetes.md`.
-
-### Give the cluster access to the release
-
-Use Linux AMD64 nodes for the public application image. Kubernetes can pull it anonymously. Helm uses your registry token on the administration workstation to download the private chart. Create the namespace on a new installation. If your administrator already created it, start with the registry sign-in.
-
-```bash
-kubectl create namespace mira
-helm registry login ghcr.io --username "$REGISTRY_USER"
-```
-
-If you enable backups, configure `image.pullSecrets` with a registry Secret in the Mira namespace that grants access to the private backup image. The kit’s `operations/backup-restore.md` covers backup setup.
-
-### Configure the database and hostname
-
-For the included PostgreSQL database, store a new random password under the Secret key `postgres-password`. Generate a long random hex password in your password manager. Hex characters are safe to use in the connection string. Paste that saved password at the hidden prompt.
-
-```bash
-DB_PASSWORD_FILE=$(mktemp)
-read -rs -p 'Database password: ' DB_PASSWORD
-echo
-printf '%s' "$DB_PASSWORD" > "$DB_PASSWORD_FILE"
-unset DB_PASSWORD
-kubectl -n mira create secret generic mira-secrets \
-  --from-file=postgres-password="$DB_PASSWORD_FILE"
-rm "$DB_PASSWORD_FILE"
-```
-
-Create `my-values.yaml` with your actual host, Subscription Hub and cluster resource names. The values below assume Traefik with its CRDs installed. For another ingress controller, set `ingress.className` to its class, set `ingress.traefikRedirect.enabled: false` and configure the controller to redirect HTTP to HTTPS.
-
-```bash
-read -r -p 'Mira hostname (without https://): ' MIRA_HOST
-read -r -p 'Subscription Hub HTTPS base URL: ' HUB_URL
-read -r -p 'StorageClass name: ' STORAGE_CLASS
-read -r -p 'ClusterIssuer name: ' CLUSTER_ISSUER
-cat > my-values.yaml <<YAML
-host: "$MIRA_HOST"
-activation:
-  required: true
-  hubUrl: "$HUB_URL"
-image:
-  repository: ghcr.io/herelabs/hereai-release
-  tag: "1.3.1"
-storageClassName: "$STORAGE_CLASS"
-ingress:
-  className: traefik
-  certManager:
-    clusterIssuer: "$CLUSTER_ISSUER"
-YAML
-```
-
-If you plan to follow the [Telegram walkthrough](./connect-a-channel), add the following to your values file. It lets the API receive messages for bots that your team connects in Mira. Keep a single API replica for Telegram polling.
-
-```yaml
-api:
-  telegramPollingEnabled: true
-```
-
-After sign-in, a workspace administrator can [connect a model](./connect-a-model) in Settings. If you supply a deployment-wide default for replies, use `llm-api-key` and `reply-model-policy-json` in `mira-secrets`. Roll the API pods to pick up later changes to those Secret values.
-
-### Enable Instagram direct messages
-
-If your team will sign in with an Instagram username and password, add this configuration to `my-values.yaml`. Merge `instagram` into the existing `api` block if you also enabled Telegram.
-
-```yaml
-api:
-  instagram:
-    enabled: true
-    provider: instagrapi
-    inboundEnabled: true
-```
-
-Use one API replica. The API pod starts the included Python process and stores signed-in sessions on the keys PVC. Allow outbound HTTPS to Instagram. After the rollout, [connect your agent’s Instagram account](./operate-across-channels#connect-the-channels-your-customers-use).
-
-If you already run a separate Instagram bridge, keep its settings during a routine upgrade. To move existing accounts to the bundled process, follow the migration steps in the kit’s `operations/install-kubernetes.md` before switching providers or signing in again.
-
-### Install the chart and verify HTTPS
-
-```bash
-helm install mira oci://ghcr.io/herelabs/charts/mira \
-  --version "$MIRA_RELEASE" --namespace mira --values my-values.yaml
-kubectl -n mira rollout status deployment/mira-api --timeout=600s
-kubectl -n mira get pods,pvc,ingress
-curl -fsS -o /dev/null -w 'Readiness HTTP %{http_code}\n' "https://$MIRA_HOST/healthz/ready"
-```
-
-Expect the rollout to complete, the persistent volumes to show `Bound`, and readiness to return HTTP `200`. Open the Mira hostname in your browser and confirm the fresh installation shows the activation screen.
-
-| If you see… | Check |
-| --- | --- |
-| `ImagePullBackOff` | Check the failing pod’s image and events. For the Mira application, verify the repository and tag above, node architecture and network access to GHCR. |
-| A pending database or API pod | Run `kubectl -n mira get pvc`. An unbound claim points to the storage class or its provisioner. |
-| A TLS error | Check that DNS reaches the ingress, then run `kubectl -n mira get certificate` to see whether the issuer has provided a certificate. |
-
-Then [create the first administrator](#create-the-first-administrator). To configure encrypted backups for the database, key ring and uploads with the private backup image, follow `operations/backup-restore.md` in the kit.

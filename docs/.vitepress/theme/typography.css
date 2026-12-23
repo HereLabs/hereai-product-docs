@@ -1,0 +1,17 @@
+/* Sizes at the default 16px root. rem preserves reader-selected text sizes. */
+:root {
+  --type-caption: 0.75rem;
+  --type-body: 0.875rem;
+  --type-reading: 1rem;
+  --type-lead: 1.125rem;
+  --type-section: 1.25rem;
+  --type-subheading: 1.5rem;
+  --type-title: 1.75rem;
+  --type-metric: 1.875rem;
+  --type-page: 2rem;
+  --type-display: 2.25rem;
+  --type-opening: 2.5rem;
+  --type-hero-sm: 3rem;
+  --type-hero: 3.5rem;
+  --type-hero-lg: 4.5rem;
+}

@@ -45,12 +45,14 @@ export default defineConfig({
           { text: 'Connect a Telegram bot', link: '/guide/connect-a-channel' },
           { text: 'Connect email', link: '/guide/connect-email' },
           { text: 'Connect a website', link: '/guide/connect-website' },
+          { text: 'Set up Instagram, TikTok and Shopee', link: '/guide/channel-apps' },
           { text: 'Go live with human review', link: '/guide/go-live' },
         ],
       }, {
         text: 'Channel operations and sales',
         items: [
-          { text: 'Operate across channels', link: '/guide/operate-across-channels' },
+          { text: 'Channels, CRM and Performance', link: '/guide/operate-across-channels' },
+          { text: 'Publish a post', link: '/guide/publish-a-post' },
           { text: 'Sell a digital product on Telegram', link: '/guide/sell-on-telegram' },
           { text: 'Review a reply', link: '/guide/review-a-reply' },
           { text: 'Take over a conversation', link: '/guide/human-handoff' },

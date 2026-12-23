@@ -13,4 +13,4 @@ Open **Ask Mira** on the page where you are working. Select the right agent and 
 
 For supported actions, Ask Mira can prepare a proposal. Read the agent name, affected record, and proposed changes on the card. Confirm there if everything is correct. A typed “yes” in chat does not approve a change. Check the result before requesting the same operation again.
 
-Use the page itself to upload a file, enter channel credentials, change sending mode, or publish a website enquiry form. For customer-facing questions, open [Test as a customer](./test-your-agent) to experience the agent’s reply.
+Use the page itself to upload a file, enter channel credentials, change sending mode, or publish a website enquiry form. For customer-facing questions, open [Set up → Test](./test-your-agent) to experience the agent’s reply.
